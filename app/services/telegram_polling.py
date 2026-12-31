@@ -29,8 +29,8 @@ async def poll_bot_once(
     updates = await telegram.get_updates(token, offset, timeout=timeout)
     for update in updates:
         update_id = update.get("update_id")
-        if isinstance(update_id, int):
-            offset = max(offset or 0, update_id) + 1
+        if type(update_id) is not int or (offset is not None and update_id < offset):
+            continue
         try:
             async with SessionLocal() as db:
                 integration = await db.get(TelegramIntegration, integration_id)
@@ -43,6 +43,10 @@ async def poll_bot_once(
             raise
         except Exception:
             logger.exception("Telegram update %s could not be processed", update_id)
+            # A higher offset acknowledges every earlier delivery to Telegram.
+            await asyncio.sleep(RETRY_DELAY)
+            return offset
+        offset = update_id + 1
     return offset
 
 
@@ -106,7 +110,7 @@ class TelegramPoller:
         for integration_id, row in current.items():
             fingerprint = _fingerprint(row)
             existing = self._bots.get(integration_id)
-            if existing and existing[0] == fingerprint:
+            if existing and existing[0] == fingerprint and not existing[1].done():
                 continue
             if existing:
                 existing[1].cancel()
@@ -119,3 +123,4 @@ class TelegramPoller:
             if integration_id not in current:
                 _, task = self._bots.pop(integration_id)
                 task.cancel()
+                await asyncio.gather(task, return_exceptions=True)

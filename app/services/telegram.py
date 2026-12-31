@@ -21,12 +21,14 @@ async def api_call(
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(url, json=payload or {})
     except httpx.HTTPError as exc:
-        raise TelegramError(f"Telegram bilan aloqa xatosi: {exc}") from exc
+        raise TelegramError(f"Telegram bilan aloqa xatosi: {type(exc).__name__}") from None
 
     try:
         data = response.json()
     except ValueError as exc:
         raise TelegramError("Telegram javobi noto'g'ri") from exc
+    if not isinstance(data, dict):
+        raise TelegramError("Telegram javobi noto'g'ri")
     if not data.get("ok"):
         raise TelegramError(str(data.get("description") or "Telegram API xatosi"))
     return data.get("result", {})
@@ -56,13 +58,13 @@ async def set_webhook(token: str, url: str, secret: str) -> dict:
             "url": f"{url}",
             "secret_token": secret[:64],
             "allowed_updates": ["message"],
-            "drop_pending_updates": True,
+            "drop_pending_updates": False,
         },
     )
 
 
 async def delete_webhook(token: str) -> dict:
-    return await api_call(token, "deleteWebhook", {"drop_pending_updates": True})
+    return await api_call(token, "deleteWebhook", {"drop_pending_updates": False})
 
 
 async def get_updates(
