@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from secrets import compare_digest
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,8 +32,10 @@ async def webhook(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Webhook topilmadi")
 
     header_secret = request.headers.get("x-telegram-bot-api-secret-token")
-    if header_secret and header_secret != secret:
+    if not header_secret or not compare_digest(header_secret.encode(), secret[:64].encode()):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Secret mos emas")
 
+    if type(update.get("update_id")) is not int:
+        raise HTTPException(422, "update_id majburiy")
     await process_update(db, integration, update)
     return {"ok": True}

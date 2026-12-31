@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.crypto import decrypt_secret
 from app.models import Message, Organization, TelegramIntegration, utcnow
 from app.services import telegram
+from app.services.update_guard import UpdateGuard
 from app.services.agent import get_agent_settings, greeting_text
 from app.services.chat import find_conversation, get_or_create_conversation, handle_message
 from app.services.limits import ensure_conversation_limit
@@ -20,18 +21,7 @@ OPERATOR_TEXT = {
     "en": "Our operator will reply shortly. Please wait a moment.",
 }
 
-_seen_updates: dict[int, bool] = {}
-
-
-def _already_seen(update_id: int | None) -> bool:
-    if update_id is None:
-        return False
-    if update_id in _seen_updates:
-        return True
-    _seen_updates[update_id] = True
-    if len(_seen_updates) > 5000:
-        _seen_updates.clear()
-    return False
+_guard = UpdateGuard()
 
 
 def _normalize_command(text: str) -> str:
@@ -45,9 +35,15 @@ def _normalize_command(text: str) -> str:
 async def process_update(
     db: AsyncSession, integration: TelegramIntegration, update: dict
 ) -> None:
-    if _already_seen(update.get("update_id")):
+    number = update.get("update_id")
+    if type(number) is not int:
         return
+    await _guard.run(integration.id, number, lambda: _process(db, integration, update))
 
+
+async def _process(
+    db: AsyncSession, integration: TelegramIntegration, update: dict
+) -> None:
     message = update.get("message") or update.get("edited_message") or {}
     text = (message.get("text") or "").strip()
     chat = message.get("chat") or {}

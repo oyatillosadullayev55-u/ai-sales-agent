@@ -20,7 +20,7 @@ FastAPI · SQLAlchemy 2 (async) · SQLite/aiosqlite · Pydantic v2 · JWT + bcry
 
 LLM kaliti bo'lmasa ham tizim to'liq ishlaydi: deterministik offline agent va lokal 384-o'lchamli hashing embeddinglar ishlatiladi. `LLM_API_KEY` qo'shilsa, OpenAI-mos chat + tool calling va `text-embedding-3-small` yoqiladi.
 
-To'liq manba kodi bitta hujjatda: [`PROJECT_CODE.md`](PROJECT_CODE.md) — barcha backend, frontend va test fayllari.
+Avvalgi kod nusxasi (joriy kod uchun app/ va tests/ papkalarini ko‘ring) [`PROJECT_CODE.md`](PROJECT_CODE.md) — barcha backend, frontend va test fayllari.
 
 ## Tez boshlash (Windows)
 
@@ -87,7 +87,7 @@ Demo widget kaliti: `demo-store-widget`.
 
 Rejimni majburan tanlash: `TELEGRAM_POLLING=true` (polling) yoki `false` (webhook).
 
-Webhook: `POST /api/v1/telegram/webhook/{secret}`. `X-Telegram-Bot-Api-Secret-Token` noto'g'ri bo'lsa `403`, takroriy `update_id` e'tiborsiz qoldiriladi. Polling rejimida `getUpdates` ishlatiladi, webhook avtomatik o'chiriladi.
+Webhook: `POST /api/v1/telegram/webhook/{secret}`. `X-Telegram-Bot-Api-Secret-Token` yo‘q yoki noto‘g‘ri bo‘lsa `403`, butun sonli `update_id` bo‘lmasa `422` qaytadi. Bir jarayon ichida oxirgi 5 000 muvaffaqiyatli yangilanish integratsiya va xabar raqami bo‘yicha ajratiladi. Bir nechta worker uchun umumiy doimiy saqlash kerak. Polling xatoda 5 soniyadan keyin qayta urinadi. Doimiy xato navbatni ushlab qolishi mumkin, shuning uchun loglarni kuzating. Polling rejimida `getUpdates` ishlatiladi, webhook avtomatik o'chiriladi.
 
 ## Widgetni saytga qo'shish
 
@@ -110,7 +110,7 @@ AISalesWidget["PUBLIC_KEY"].prefill("Noutbuk kerak");
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-18 ta integratsion test alohida `data/test_app.db` bazasida ishlaydi (demo baza tegmaydi): autentifikatsiya/refresh, parol tiklash, RBAC, tashkilotlar izolyatsiyasi, bilim bazasi yuklash/qidirish/o'chirish, offline agent (byudjet, narx, buyurtma, handoff), widget, Telegram webhook/polling va billing limitlari.
+Integratsion testlar alohida `data/test_app.db` bazasida ishlaydi (demo baza tegmaydi): autentifikatsiya/refresh, parol tiklash, RBAC, tashkilotlar izolyatsiyasi, bilim bazasi yuklash/qidirish/o'chirish, offline agent (byudjet, narx, buyurtma, handoff), widget, Telegram webhook/polling va billing limitlari.
 
 ## Loyiha tuzilishi
 

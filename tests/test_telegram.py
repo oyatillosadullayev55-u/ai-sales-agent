@@ -47,7 +47,12 @@ async def test_telegram_connect_webhook_and_disconnect(client, monkeypatch):
             "from": {"first_name": "Aziz", "last_name": "Karimov"},
         },
     }
-    first = await client.post(f"/api/v1/telegram/webhook/{secret}", json=start_update)
+    url = f"/api/v1/telegram/webhook/{secret}"
+    headers = {"X-Telegram-Bot-Api-Secret-Token": secret[:64]}
+    assert (await client.post(url, json=start_update)).status_code == 403
+    assert (await client.post(url, json={}, headers=headers)).status_code == 422
+    assert not sent
+    first = await client.post(url, json=start_update, headers=headers)
     assert first.status_code == 200
     assert first.json() == {"ok": True}
     assert sent and "Assalomu" in sent[-1][1]
@@ -56,12 +61,12 @@ async def test_telegram_connect_webhook_and_disconnect(client, monkeypatch):
         "update_id": update_id + 1,
         "message": {"text": "Salom", "chat": {"id": 777001}, "from": {"first_name": "Aziz"}},
     }
-    second = await client.post(f"/api/v1/telegram/webhook/{secret}", json=text_update)
+    second = await client.post(url, json=text_update, headers=headers)
     assert second.status_code == 200
     count_after_reply = len(sent)
     assert count_after_reply >= 2
 
-    duplicate = await client.post(f"/api/v1/telegram/webhook/{secret}", json=text_update)
+    duplicate = await client.post(url, json=text_update, headers=headers)
     assert duplicate.status_code == 200
     assert len(sent) == count_after_reply
 
